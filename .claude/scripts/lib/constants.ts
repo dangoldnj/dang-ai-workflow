@@ -4,6 +4,12 @@ export const PHASE_RUN_FILE = '.phase-run.json';
 
 export const HISTORY_DIR = 'history';
 
+export const RUN_START_DIR = '.run-start';
+
+export const RUN_START_FILES_DIR = 'files';
+
+export const RUN_START_MANIFEST = 'run.json';
+
 export const BRIEF_VERSION = 2;
 
 export const STEP_ID_PATTERN = /^[A-Za-z][A-Za-z0-9-]*[0-9]+$/;
