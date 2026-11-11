@@ -4,7 +4,9 @@ import { HISTORY_DIR, PHASE_RUN_FILE } from './constants.ts';
 import type { ParsedBrief, Phase } from './types.ts';
 import { parsePhaseOutcome } from './validate/phase-accounting.ts';
 
-export type PhaseRun = { run: number; phase: Phase };
+// `outcomes` is the count of phase outcome Decisions when the run started;
+// the run's own outcome Decision raises the count past it.
+export type PhaseRun = { run: number; phase: Phase; outcomes: number };
 
 // A passing phase precheck starts a phase run. The run is recorded in its
 // own file so the workspace history hook can tell a phase's late writes from
@@ -25,7 +27,7 @@ export const nextPhaseRun = (
         findHighestArchivedRun(join(workspace, HISTORY_DIR)),
       );
 
-  return { run: previous + 1, phase };
+  return { run: previous + 1, phase, outcomes: countPhaseOutcomes(brief) };
 };
 
 export const recordPhaseRun = (workspace: string, phaseRun: PhaseRun): void =>

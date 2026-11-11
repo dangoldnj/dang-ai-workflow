@@ -26,6 +26,7 @@ test('a passing precheck starts the run after the phase outcomes in Decisions', 
   assert.deepEqual(readPhaseRun(workspace), {
     run: 2,
     phase: '10-ask-questions',
+    outcomes: 1,
   });
 });
 
@@ -46,6 +47,7 @@ test('a first precheck starts after the highest run already archived', t => {
   assert.deepEqual(readPhaseRun(workspace), {
     run: 5,
     phase: '10-ask-questions',
+    outcomes: 1,
   });
 });
 
@@ -59,6 +61,7 @@ test('each passing precheck starts the next run', t => {
   assert.deepEqual(readPhaseRun(workspace), {
     run: 3,
     phase: '10-ask-questions',
+    outcomes: 1,
   });
 });
 
