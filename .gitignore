@@ -3,6 +3,7 @@
 
 # Workflow runtime artifacts
 .brief.last-valid.md
+.run-start/
 .dang-ai-workflow-*
 
 # Environment and secrets
