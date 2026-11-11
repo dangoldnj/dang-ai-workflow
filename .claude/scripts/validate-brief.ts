@@ -11,6 +11,8 @@ import {
 } from './lib/constants.ts';
 import { INVARIANTS } from './lib/invariants.ts';
 import {
+  closePhaseRun,
+  isRunOutcomeRecorded,
   nextPhaseRun,
   readPhaseRunMarker,
   recordPhaseRun,
@@ -189,6 +191,10 @@ const main = (): void => {
     startPhaseRun(workspace, brief, beforePhase);
   }
 
+  if (result.ok && mode === 'validate' && beforePhase === undefined) {
+    closeFinishedPhaseRun(workspace, brief);
+  }
+
   if (format === 'json') {
     console.log(JSON.stringify(cliResult, null, 2));
     process.exit(result.ok ? 0 : 1);
@@ -216,9 +222,10 @@ const main = (): void => {
   process.exit(result.ok ? 0 : 1);
 };
 
-// A passing precheck files the previous run, then stages the workspace
-// before recording the run it starts, so a recorded run always has its
-// starting files staged. Any failure exits before the new run is recorded.
+// A passing precheck files the previous run, catching writes made after
+// that run closed, then stages the workspace before recording the run it
+// starts, so a recorded run always has its starting files staged. Any
+// failure exits before the new run is recorded.
 const startPhaseRun = (
   workspace: string,
   brief: ParsedBrief,
@@ -244,6 +251,33 @@ const startPhaseRun = (
     `Failed to stage ${workspace} into ${RUN_START_DIR}/:`,
   );
   runOrExit(() => recordPhaseRun(workspace, phaseRun), recordFailure);
+};
+
+// The phase contract makes the outcome Decision a phase's last brief write,
+// followed by universal validation. Once validation sees the run's outcome,
+// the run is filed and closed.
+const closeFinishedPhaseRun = (workspace: string, brief: ParsedBrief): void => {
+  const marker = runOrExit(
+    () => readPhaseRunMarker(workspace),
+    `Failed to read the phase run in ${workspace}/${PHASE_RUN_FILE}:`,
+  );
+
+  if (
+    marker === undefined ||
+    marker.closed === true ||
+    !isRunOutcomeRecorded(marker, brief)
+  ) {
+    return;
+  }
+
+  runOrExit(
+    () => fileRun(workspace, marker.run),
+    `Failed to file run ${marker.run} into ${HISTORY_DIR}/:`,
+  );
+  runOrExit(
+    () => closePhaseRun(workspace, marker),
+    `Failed to close the phase run in ${workspace}/${PHASE_RUN_FILE}:`,
+  );
 };
 
 const runOrExit = <T>(action: () => T, failure: string): T => {

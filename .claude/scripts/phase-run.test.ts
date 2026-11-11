@@ -18,6 +18,7 @@ import {
   readPhaseRunMarker,
 } from './lib/phase-run.ts';
 import {
+  buildBrief,
   makeWorkspace,
   outputsThrough,
   ranDecisionsThrough,
@@ -220,6 +221,121 @@ test('a precheck after a legacy marker files nothing and starts the next run', t
     outcomes: 1,
   });
 });
+
+test('validation files and closes the run once its outcome is recorded', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  assert.equal(runValidator(workspace, '10-ask-questions').status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised.\n', 'utf8');
+
+  assert.equal(runValidator(workspace).status, 0);
+  assert.equal(existsSync(join(workspace, 'history')), false);
+  assert.equal(
+    (readPhaseRun(workspace) as { closed?: boolean }).closed,
+    undefined,
+  );
+
+  finishAskQuestionsRun(workspace);
+  const result = runValidator(workspace);
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(listHistory(workspace), ['00-context.002.md']);
+  assert.deepEqual(readPhaseRun(workspace), {
+    run: 2,
+    phase: '10-ask-questions',
+    outcomes: 1,
+    closed: true,
+  });
+});
+
+test('validation of an invalid brief files nothing', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  assert.equal(runValidator(workspace, '10-ask-questions').status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised.\n', 'utf8');
+  writeFileSync(
+    join(workspace, 'brief.md'),
+    buildBrief({
+      frontmatter: { status: 'in-planning', current_phase: '10-ask-questions' },
+      decisions: [
+        '- [00-context] [ran] [Rewritten outcome]',
+        '- [10-ask-questions] [ran] [Fixture phase outcome]',
+      ],
+    }),
+    'utf8',
+  );
+
+  assert.equal(runValidator(workspace).status, 1);
+  assert.equal(existsSync(join(workspace, 'history')), false);
+  assert.equal(
+    (readPhaseRun(workspace) as { closed?: boolean }).closed,
+    undefined,
+  );
+});
+
+test('the next precheck files writes made after the run closed, once each', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  assert.equal(runValidator(workspace, '10-ask-questions').status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised.\n', 'utf8');
+  finishAskQuestionsRun(workspace);
+  assert.equal(runValidator(workspace).status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised again.\n', 'utf8');
+  writeFileSync(join(workspace, 'task.md'), 'Late task edit.\n', 'utf8');
+
+  const result = runValidator(workspace, '20-research');
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(listHistory(workspace), ['00-context.002.md', 'task.002.md']);
+  assert.equal(
+    readFileSync(join(workspace, 'history', '00-context.002.md'), 'utf8'),
+    '00-context output.\n',
+  );
+});
+
+test('validation closes a legacy run without filing anything', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  writePhaseRun(workspace, { run: 1, phase: '00-context' });
+  writeFileSync(join(workspace, 'task.md'), 'Revised task.\n', 'utf8');
+
+  assert.equal(runValidator(workspace).status, 0);
+
+  assert.equal(existsSync(join(workspace, 'history')), false);
+  assert.deepEqual(readPhaseRun(workspace), {
+    run: 1,
+    phase: '00-context',
+    closed: true,
+  });
+});
+
+test('routing and restore do not file or close a run', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  assert.equal(runValidator(workspace, '10-ask-questions').status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised.\n', 'utf8');
+  finishAskQuestionsRun(workspace);
+
+  assert.equal(runValidator('--next', workspace).status, 0);
+  assert.equal(runValidator('--restore', workspace).status, 0);
+
+  assert.equal(existsSync(join(workspace, 'history')), false);
+  assert.equal(
+    (readPhaseRun(workspace) as { closed?: boolean }).closed,
+    undefined,
+  );
+});
+
+const finishAskQuestionsRun = (workspace: string): void => {
+  writeFileSync(
+    join(workspace, '10-ask-questions.md'),
+    '10-ask-questions output.\n',
+    'utf8',
+  );
+  writeFileSync(
+    join(workspace, 'brief.md'),
+    buildBrief({
+      frontmatter: { status: 'in-planning', current_phase: '10-ask-questions' },
+      decisions: ranDecisionsThrough('10-ask-questions'),
+    }),
+    'utf8',
+  );
+};
 
 const writePhaseRun = (workspace: string, marker: object): void =>
   writeFileSync(
