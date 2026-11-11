@@ -10,6 +10,12 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parseBrief } from './lib/parse-brief.ts';
+import {
+  closePhaseRun,
+  isRunOutcomeRecorded,
+  readPhaseRunMarker,
+} from './lib/phase-run.ts';
 import {
   makeWorkspace,
   outputsThrough,
@@ -140,6 +146,54 @@ test('a precheck fails when it cannot record the run', t => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /Failed to record the phase run/);
 });
+
+test('a workspace without a marker has no phase run', t => {
+  const workspace = makeContextDoneWorkspace(t);
+
+  assert.equal(readPhaseRunMarker(workspace), undefined);
+});
+
+test('reading the marker keeps every field and rejects a bad run', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  writePhaseRun(workspace, { run: 3, phase: '20-research', outcomes: 2 });
+
+  assert.deepEqual(readPhaseRunMarker(workspace), {
+    run: 3,
+    phase: '20-research',
+    outcomes: 2,
+  });
+
+  writePhaseRun(workspace, { run: 0, phase: '20-research' });
+  assert.throws(() => readPhaseRunMarker(workspace));
+});
+
+test('a run outcome is recorded once the outcome count passes the marker', t => {
+  const brief = parseBrief(join(makeContextDoneWorkspace(t), 'brief.md'));
+
+  assert.equal(isRunOutcomeRecorded({ run: 2, outcomes: 1 }, brief), false);
+  assert.equal(isRunOutcomeRecorded({ run: 2, outcomes: 0 }, brief), true);
+  assert.equal(isRunOutcomeRecorded({ run: 2 }, brief), true);
+});
+
+test('closing a run keeps the rest of the marker', t => {
+  const workspace = makeContextDoneWorkspace(t);
+
+  closePhaseRun(workspace, { run: 2, phase: '10-ask-questions', outcomes: 1 });
+
+  assert.deepEqual(readPhaseRun(workspace), {
+    run: 2,
+    phase: '10-ask-questions',
+    outcomes: 1,
+    closed: true,
+  });
+});
+
+const writePhaseRun = (workspace: string, marker: object): void =>
+  writeFileSync(
+    join(workspace, PHASE_RUN),
+    `${JSON.stringify(marker)}\n`,
+    'utf8',
+  );
 
 const runValidator = (...args: string[]) =>
   spawnSync(process.execPath, [validatorPath, ...args], { encoding: 'utf8' });
