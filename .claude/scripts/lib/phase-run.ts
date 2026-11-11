@@ -12,7 +12,7 @@ export type PhaseRun = { run: number; phase: Phase };
 // cannot. Without an earlier record, numbering continues past both that count
 // and the highest run already archived, since a late write may have taken
 // the archive slot the count would assign next.
-export const startPhaseRun = (
+export const nextPhaseRun = (
   workspace: string,
   brief: ParsedBrief,
   phase: Phase,
@@ -24,11 +24,16 @@ export const startPhaseRun = (
         countPhaseOutcomes(brief),
         findHighestArchivedRun(join(workspace, HISTORY_DIR)),
       );
-  const phaseRun: PhaseRun = { run: previous + 1, phase };
 
-  writeFileSync(path, `${JSON.stringify(phaseRun)}\n`, 'utf8');
-  return phaseRun;
+  return { run: previous + 1, phase };
 };
+
+export const recordPhaseRun = (workspace: string, phaseRun: PhaseRun): void =>
+  writeFileSync(
+    join(workspace, PHASE_RUN_FILE),
+    `${JSON.stringify(phaseRun)}\n`,
+    'utf8',
+  );
 
 const readPhaseRun = (path: string): number => {
   const run: unknown = JSON.parse(readFileSync(path, 'utf8'))?.run;

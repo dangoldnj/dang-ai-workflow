@@ -8,7 +8,7 @@ import {
   PHASES,
 } from './lib/constants.ts';
 import { INVARIANTS } from './lib/invariants.ts';
-import { startPhaseRun } from './lib/phase-run.ts';
+import { nextPhaseRun, recordPhaseRun } from './lib/phase-run.ts';
 import { requireNodeVersion } from './lib/require-node-version.ts';
 import { getNextWorkflowAction, type NextWorkflowAction } from './lib/next.ts';
 import type { ParsedBrief, Phase } from './lib/types.ts';
@@ -180,7 +180,7 @@ const main = (): void => {
 
   if (result.ok && mode === 'validate' && beforePhase !== undefined) {
     try {
-      startPhaseRun(workspace, brief, beforePhase);
+      recordPhaseRun(workspace, nextPhaseRun(workspace, brief, beforePhase));
     } catch (err) {
       console.error(
         `Failed to record the phase run in ${workspace}/${PHASE_RUN_FILE}:`,
