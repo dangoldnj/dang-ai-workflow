@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +22,7 @@ const validatorPath = resolve(
 );
 
 const PHASE_RUN = '.phase-run.json';
+const RUN_START = '.run-start';
 
 test('a passing precheck starts the run after the phase outcomes in Decisions', t => {
   const workspace = makeContextDoneWorkspace(t);
@@ -74,13 +81,54 @@ test('a failing precheck does not start a run', t => {
   assert.equal(existsSync(join(dir, PHASE_RUN)), false);
 });
 
-test('validation and routing without a phase do not start a run', t => {
+test('validation, routing, and restore do not start or stage a run', t => {
   const workspace = makeContextDoneWorkspace(t);
 
   assert.equal(runValidator(workspace).status, 0);
   assert.equal(runValidator('--next', workspace).status, 0);
+  assert.equal(runValidator('--restore', workspace).status, 0);
 
   assert.equal(existsSync(join(workspace, PHASE_RUN)), false);
+  assert.equal(existsSync(join(workspace, RUN_START)), false);
+});
+
+test('a passing precheck stages the workspace for the run it starts', t => {
+  const workspace = makeContextDoneWorkspace(t);
+
+  const result = runValidator(workspace, '10-ask-questions');
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(workspace, RUN_START, 'run.json'), 'utf8')),
+    { run: 2 },
+  );
+  assert.equal(
+    readFileSync(join(workspace, RUN_START, 'files', 'task.md'), 'utf8'),
+    'Task fixture.\n',
+  );
+});
+
+test('a precheck fails without starting a run when staging fails', t => {
+  if (process.platform === 'win32') {
+    t.skip('directory permissions do not block deletion on Windows');
+    return;
+  }
+
+  const workspace = makeContextDoneWorkspace(t);
+  const stagedFiles = join(workspace, RUN_START, 'files');
+  mkdirSync(stagedFiles, { recursive: true });
+  writeFileSync(join(stagedFiles, 'task.md'), 'Earlier run\n', 'utf8');
+  chmodSync(stagedFiles, 0o555);
+
+  try {
+    const result = runValidator(workspace, '10-ask-questions');
+
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Failed to stage/);
+    assert.equal(existsSync(join(workspace, PHASE_RUN)), false);
+  } finally {
+    chmodSync(stagedFiles, 0o755);
+  }
 });
 
 test('a precheck fails when it cannot record the run', t => {

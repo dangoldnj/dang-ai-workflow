@@ -6,9 +6,11 @@ import {
   LAST_VALID_SNAPSHOT,
   PHASE_RUN_FILE,
   PHASES,
+  RUN_START_DIR,
 } from './lib/constants.ts';
 import { INVARIANTS } from './lib/invariants.ts';
 import { nextPhaseRun, recordPhaseRun } from './lib/phase-run.ts';
+import { stageRun } from './lib/run-history.ts';
 import { requireNodeVersion } from './lib/require-node-version.ts';
 import { getNextWorkflowAction, type NextWorkflowAction } from './lib/next.ts';
 import type { ParsedBrief, Phase } from './lib/types.ts';
@@ -179,15 +181,7 @@ const main = (): void => {
   }
 
   if (result.ok && mode === 'validate' && beforePhase !== undefined) {
-    try {
-      recordPhaseRun(workspace, nextPhaseRun(workspace, brief, beforePhase));
-    } catch (err) {
-      console.error(
-        `Failed to record the phase run in ${workspace}/${PHASE_RUN_FILE}:`,
-        err instanceof Error ? err.message : err,
-      );
-      process.exit(2);
-    }
+    startPhaseRun(workspace, brief, beforePhase);
   }
 
   if (format === 'json') {
@@ -215,6 +209,35 @@ const main = (): void => {
   }
 
   process.exit(result.ok ? 0 : 1);
+};
+
+// A passing precheck stages the workspace before recording the run it
+// starts, so a recorded run always has its starting files staged. Any
+// failure exits before the new run is recorded.
+const startPhaseRun = (
+  workspace: string,
+  brief: ParsedBrief,
+  phase: Phase,
+): void => {
+  const recordFailure = `Failed to record the phase run in ${workspace}/${PHASE_RUN_FILE}:`;
+  const phaseRun = runOrExit(
+    () => nextPhaseRun(workspace, brief, phase),
+    recordFailure,
+  );
+  runOrExit(
+    () => stageRun(workspace, phaseRun.run),
+    `Failed to stage ${workspace} into ${RUN_START_DIR}/:`,
+  );
+  runOrExit(() => recordPhaseRun(workspace, phaseRun), recordFailure);
+};
+
+const runOrExit = <T>(action: () => T, failure: string): T => {
+  try {
+    return action();
+  } catch (err) {
+    console.error(failure, err instanceof Error ? err.message : err);
+    return process.exit(2);
+  }
 };
 
 // Overwrites brief.md with the validator-owned last-valid snapshot, the

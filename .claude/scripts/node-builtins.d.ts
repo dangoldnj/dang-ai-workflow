@@ -32,6 +32,7 @@ declare module 'node:fs' {
     isFile: () => boolean;
   };
 
+  export const chmodSync: (path: string, mode: number) => void;
   export const existsSync: (path: string) => boolean;
   export const mkdirSync: (
     path: string,
@@ -96,6 +97,7 @@ declare const process: {
   cwd: () => string;
   execPath: string;
   exit: (code?: number) => never;
+  platform: string;
   version: string;
   versions: { node: string };
 };
