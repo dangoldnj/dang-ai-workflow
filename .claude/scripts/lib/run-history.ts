@@ -1,11 +1,13 @@
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import {
   HISTORY_DIR,
   LAST_VALID_SNAPSHOT,
@@ -50,6 +52,103 @@ export const stageRun = (workspace: string, run: number): void => {
     'utf8',
   );
 };
+
+// Files run N into history/: each staged file that the run changed or
+// deleted is archived with its starting contents, once per file per run.
+// Without a manifest naming run N there is nothing to file, as for a run
+// started before staging existed or a staging that failed part-way.
+// Returns the archived paths, relative to the workspace and sorted.
+export const fileRun = (workspace: string, run: number): string[] => {
+  const stagedDir = join(workspace, RUN_START_DIR, RUN_START_FILES_DIR);
+
+  if (readManifestRun(workspace) !== run || !existsSync(stagedDir)) {
+    return [];
+  }
+
+  return listFiles(stagedDir, '')
+    .sort()
+    .filter(file => {
+      const staged = join(stagedDir, file);
+
+      return (
+        changedDuringRun(staged, join(workspace, file)) &&
+        archive(staged, join(workspace, HISTORY_DIR, dirname(file)), file, run)
+      );
+    });
+};
+
+const readManifestRun = (workspace: string): unknown => {
+  const path = join(workspace, RUN_START_DIR, RUN_START_MANIFEST);
+
+  if (!existsSync(path)) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))?.run;
+  } catch {
+    return undefined;
+  }
+};
+
+// A change to line endings alone is not a change.
+const changedDuringRun = (staged: string, current: string): boolean =>
+  !existsSync(current) ||
+  normalizeLineEndings(readFileSync(current, 'utf8')) !==
+    normalizeLineEndings(readFileSync(staged, 'utf8'));
+
+const normalizeLineEndings = (contents: string): string =>
+  contents.replace(/\r\n/g, '\n');
+
+// Archives are named <name>[.<step>].<NNN><ext>, where NNN is the phase run.
+// Any archive of the file for the run, whatever its label, means the run's
+// starting contents are already filed.
+const archive = (
+  staged: string,
+  archiveDir: string,
+  file: string,
+  run: number,
+): boolean => {
+  const extension = extname(file);
+  const name = basename(file, extension);
+  const archivePattern = new RegExp(
+    `^${escapeRegExp(name)}(?:\\.[A-Za-z0-9_-]+)?\\.(\\d{3,})${escapeRegExp(extension)}$`,
+  );
+
+  if (
+    existsSync(archiveDir) &&
+    readdirSync(archiveDir, { withFileTypes: true }).some(
+      entry => Number(entry.name.match(archivePattern)?.[1]) === run,
+    )
+  ) {
+    return false;
+  }
+
+  const step = findStepLabel(readFileSync(staged, 'utf8'));
+  const stem = step === undefined ? name : `${name}.${step}`;
+  mkdirSync(archiveDir, { recursive: true });
+  copyFileSync(
+    staged,
+    join(archiveDir, `${stem}.${String(run).padStart(3, '0')}${extension}`),
+  );
+  return true;
+};
+
+// 60-prep.md names its step with `Selected step: <id>` and 70-implement.md
+// with `Step: <id>`. The label comes from the staged contents, so it always
+// names the step those contents belong to.
+const findStepLabel = (contents: string): string | undefined => {
+  const step = contents.match(
+    /^\s*(?:-\s*)?(?:Selected step|Step):\s*(.+?)\s*$/m,
+  )?.[1];
+
+  return step !== undefined && /^[A-Za-z0-9_-]+$/.test(step)
+    ? step
+    : undefined;
+};
+
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const listFiles = (workspace: string, dir: string): string[] =>
   readdirSync(join(workspace, dir), { withFileTypes: true }).flatMap(entry => {

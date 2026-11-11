@@ -61,7 +61,9 @@ declare module 'node:os' {
 }
 
 declare module 'node:path' {
+  export const basename: (path: string, suffix?: string) => string;
   export const dirname: (path: string) => string;
+  export const extname: (path: string) => string;
   export const join: (...paths: string[]) => string;
   export const relative: (from: string, to: string) => string;
   export const resolve: (...paths: string[]) => string;
