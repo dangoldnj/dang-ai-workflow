@@ -3,14 +3,19 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseBrief } from './lib/parse-brief.ts';
 import {
+  HISTORY_DIR,
   LAST_VALID_SNAPSHOT,
   PHASE_RUN_FILE,
   PHASES,
   RUN_START_DIR,
 } from './lib/constants.ts';
 import { INVARIANTS } from './lib/invariants.ts';
-import { nextPhaseRun, recordPhaseRun } from './lib/phase-run.ts';
-import { stageRun } from './lib/run-history.ts';
+import {
+  nextPhaseRun,
+  readPhaseRunMarker,
+  recordPhaseRun,
+} from './lib/phase-run.ts';
+import { fileRun, stageRun } from './lib/run-history.ts';
 import { requireNodeVersion } from './lib/require-node-version.ts';
 import { getNextWorkflowAction, type NextWorkflowAction } from './lib/next.ts';
 import type { ParsedBrief, Phase } from './lib/types.ts';
@@ -211,15 +216,25 @@ const main = (): void => {
   process.exit(result.ok ? 0 : 1);
 };
 
-// A passing precheck stages the workspace before recording the run it
-// starts, so a recorded run always has its starting files staged. Any
-// failure exits before the new run is recorded.
+// A passing precheck files the previous run, then stages the workspace
+// before recording the run it starts, so a recorded run always has its
+// starting files staged. Any failure exits before the new run is recorded.
 const startPhaseRun = (
   workspace: string,
   brief: ParsedBrief,
   phase: Phase,
 ): void => {
   const recordFailure = `Failed to record the phase run in ${workspace}/${PHASE_RUN_FILE}:`;
+  const previous = runOrExit(
+    () => readPhaseRunMarker(workspace),
+    recordFailure,
+  );
+  if (previous !== undefined) {
+    runOrExit(
+      () => fileRun(workspace, previous.run),
+      `Failed to file run ${previous.run} into ${HISTORY_DIR}/:`,
+    );
+  }
   const phaseRun = runOrExit(
     () => nextPhaseRun(workspace, brief, phase),
     recordFailure,

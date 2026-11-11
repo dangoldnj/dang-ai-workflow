@@ -4,6 +4,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
@@ -188,12 +189,49 @@ test('closing a run keeps the rest of the marker', t => {
   });
 });
 
+test('the next precheck files the run the previous precheck started', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  assert.equal(runValidator(workspace, '10-ask-questions').status, 0);
+  writeFileSync(join(workspace, '00-context.md'), 'Revised.\n', 'utf8');
+
+  const result = runValidator(workspace, '10-ask-questions');
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(listHistory(workspace), ['00-context.002.md']);
+  assert.equal(
+    readFileSync(join(workspace, 'history', '00-context.002.md'), 'utf8'),
+    '00-context output.\n',
+  );
+  assert.equal((readPhaseRun(workspace) as { run: number }).run, 3);
+});
+
+test('a precheck after a legacy marker files nothing and starts the next run', t => {
+  const workspace = makeContextDoneWorkspace(t);
+  writePhaseRun(workspace, { run: 4, phase: '00-context' });
+  writeFileSync(join(workspace, 'task.md'), 'Revised task.\n', 'utf8');
+
+  const result = runValidator(workspace, '10-ask-questions');
+
+  assert.equal(result.status, 0);
+  assert.equal(existsSync(join(workspace, 'history')), false);
+  assert.deepEqual(readPhaseRun(workspace), {
+    run: 5,
+    phase: '10-ask-questions',
+    outcomes: 1,
+  });
+});
+
 const writePhaseRun = (workspace: string, marker: object): void =>
   writeFileSync(
     join(workspace, PHASE_RUN),
     `${JSON.stringify(marker)}\n`,
     'utf8',
   );
+
+const listHistory = (workspace: string): string[] =>
+  readdirSync(join(workspace, 'history'), { withFileTypes: true })
+    .map(entry => entry.name)
+    .sort();
 
 const runValidator = (...args: string[]) =>
   spawnSync(process.execPath, [validatorPath, ...args], { encoding: 'utf8' });
