@@ -80,7 +80,7 @@ node .claude/scripts/validate-brief.ts --next thoughts/shared/work/<slug>
 > [!TIP]
 > The validator's `--next` result is authoritative when resuming a workspace.
 
-Flags, exit codes, JSON output, the invariant catalog, hook setup, and the other workflow scripts are documented in [scripts/README.md](../scripts/README.md).
+Flags, exit codes, JSON output, the invariant catalog, run history, and the other workflow scripts are documented in [scripts/README.md](../scripts/README.md).
 
 ## Shared artifacts
 

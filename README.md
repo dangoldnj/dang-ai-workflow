@@ -29,16 +29,13 @@ Copy the `.claude/` directory to the project root. For agents that read `AGENTS.
 
 Alternatively, install once into a shared environment directory (e.g. `~/my-projects`) and open all your repos inside a single Cursor workspace - the workflow commands will be available across all of them.
 
-Then install the workflow hooks, which validate `brief.md` and preserve overwritten workspace files. `autopilot` will not start without them:
+No agent hooks are needed. The workflow's own validator checks `brief.md` and keeps the history of overwritten workspace files, so it works the same for any agent that follows the phase contract. Optionally, copy the `permissions` block from `.claude/settings.example.json` into `.claude/settings.json` to allowlist git status/diff, branch creation, and the workflow scripts.
 
-```bash
-# report missing hooks and preview the settings change
-node .claude/scripts/setup-hooks.ts
+### Running from Codex in WSL
 
-# add them to .claude/settings.json (or --local for settings.local.json);
-# --permissions also allowlists git status/diff, branch creation, and the workflow scripts
-node .claude/scripts/setup-hooks.ts --write --permissions
-```
+Codex reads `AGENTS.md`, which delegates to `.claude/CLAUDE.md`, so the same commands apply. Ask it to follow a command file directly, for example "Follow `.claude/commands/continue.md` for the slug `<slug>`".
+
+Claude Code on native Windows and Codex in WSL can share one checkout, with Codex opening it through `/mnt/<drive>/...`. Both run the workflow scripts with `node` from the repository root, so Node `>=22.18.0` must be on the PATH of the shell Codex uses. Workspace history behaves the same from either side, and a file whose only change is its line endings (CRLF vs LF) is not archived. Do not run both agents on the same workspace at the same time.
 
 ### Updating an installed copy
 
@@ -56,6 +53,15 @@ node .claude/scripts/sync-workflow.ts --claude-md --dry-run
 ```
 
 Pass `--commit` to pin to a specific commit instead of tracking upstream `main`, and `--root` to update a repository other than the current one. `--prune` deletes downstream files, so preview with `--dry-run` before the first pruning sync in a repo. See the [scripts reference](.claude/scripts/README.md#workflow-sync) for the full flag list.
+
+#### Upgrading from hook-based history
+
+Earlier versions archived workspace files and validated `brief.md` through Claude Code hooks installed by `setup-hooks.ts`. The validator now does both, and the hooks are gone. Sync never edits settings files, so before syncing:
+
+1. Remove the `PreToolUse` and `PostToolUse` entries that run `.claude/scripts/hooks/*.cjs`, and any `setup-hooks.ts` permission, from `.claude/settings.json` and `.claude/settings.local.json`.
+2. Sync with `--prune` to delete `.claude/scripts/hooks/` and `setup-hooks.ts`, and with `--claude-md` to drop the `setup-hooks.ts` exception from `CLAUDE.md`.
+
+If the hook entries stay and `--prune` deletes their scripts, every file write reports a hook error. Without `--prune` the old hooks keep archiving alongside the validator; nothing is archived twice, but the hooks are no longer maintained.
 
 ### Starting a new task
 
@@ -86,14 +92,14 @@ slug: [workflow slug]
 until: [optional phase or step ID, e.g. 50-plan or B4]
 ```
 
-A common pattern is to run `until: 50-plan`, review the plan and its planned commits, then run autopilot again for implementation. Autopilot requires the workflow hooks (see [Installation](#installation)) and stops when the context window runs high, so you can resume it in a fresh thread.
+A common pattern is to run `until: 50-plan`, review the plan and its planned commits, then run autopilot again for implementation. Autopilot stops when the context window runs high, so you can resume it in a fresh thread.
 
 The workflow automatically builds a shared knowledge base upon completion of each workflow run, stored under `thoughts/shared/` - see [Generated at runtime](#generated-at-runtime), below.
 
 ### Workflow documentation
 
 - [Commands reference](.claude/commands/README.md): workflow phases, routing, resumptions, and command behavior.
-- [Scripts reference](.claude/scripts/README.md): validation, migration, recovery, summaries, hooks, and in-place synchronization.
+- [Scripts reference](.claude/scripts/README.md): validation, run history, migration, recovery, summaries, and in-place synchronization.
 
 ---
 
@@ -134,7 +140,7 @@ The workflow treats plans, decisions, implementation progress, and verification 
 ```
 .claude/
   CLAUDE.md                       # Root agent directives (role, rules, environment, style)
-  settings.example.json           # Validator and history hook configuration (optional)
+  settings.example.json           # Permission allowlist for git and the workflow scripts (optional)
   commands/                       # Workflow phases, helpers, formats, and command reference
     formats/                      # Brief, phase, and presentation contracts
     legacy/                       # Retired command set, kept for reference only
@@ -143,8 +149,6 @@ The workflow treats plans, decisions, implementation progress, and verification 
     migrate-brief.ts              # Brief format migration
     summarize-briefs.ts           # Report on active work and promoted artifacts
     sync-workflow.ts              # In-place update from upstream
-    setup-hooks.ts                # Check and install the workflow hooks
-    hooks/                        # Validator and history hook helpers (.cjs, run on any Node)
     lib/                          # Parsing, validation, and reporting internals
     *.test.ts                     # Node test-runner suites
 .github/workflows/ci.yml          # Type-check and test on push and pull request
@@ -161,6 +165,7 @@ thoughts/
   shared/
     work/<slug>/                  # Active workflow workspace (complete run record)
       history/                    # Prior versions of overwritten workspace files
+      .run-start/                 # Current run's starting files (validator-owned, gitignored)
     research/<date>-<slug>.md     # Promoted on close
     discussions/<date>-<slug>.md  # Promoted on close
     plans/<date>-<slug>.md        # Promoted on close
@@ -185,7 +190,7 @@ node .claude/scripts/summarize-briefs.ts
 
 This is an actively evolving workflow used in production. Rough edges being worked on:
 
-- **Scratch file retention**: canonical phase scratch files such as `60-prep.md` represent the current phase state and are overwritten. The history hook preserves the version each phase run started from under `work/<slug>/history/`, but only for writes made through the agent's file tools; shell writes are not archived.
+- **Scratch file retention**: canonical phase scratch files such as `60-prep.md` represent the current phase state and are overwritten. The validator automatically preserves the version each phase run started from under `work/<slug>/history/`, whichever agent or tool made the change, so there is no need to back files up by hand. This relies on the agent running the phase precheck and the final validation the phase contract requires: a run whose final validation is skipped is filed at the next precheck, and a run started without a precheck has no staged files and leaves no history.
 - **Git authorization**: the agent can be zealous with commits. If you intend to use `commits_authorized: true`, add additional context comments to constrain this as desired.
 
 ---
