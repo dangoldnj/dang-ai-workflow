@@ -9,9 +9,8 @@ import { parsePhaseOutcome } from './validate/phase-accounting.ts';
 export type PhaseRun = { run: number; phase: Phase; outcomes: number };
 
 // A passing phase precheck starts a phase run. The run is recorded in its
-// own file so the workspace history hook can tell a phase's late writes from
-// the next run's first write, which the count of phase outcomes in Decisions
-// cannot. Without an earlier record, numbering continues past both that count
+// own file so run history can tell a phase's late writes from the next
+// run's first write, which the count of phase outcomes in Decisions cannot. Without an earlier record, numbering continues past both that count
 // and the highest run already archived, since a late write may have taken
 // the archive slot the count would assign next.
 export const nextPhaseRun = (
