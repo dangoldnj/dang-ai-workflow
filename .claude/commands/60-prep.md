@@ -30,7 +30,7 @@ If Step selector is "next unchecked step":
   - frontmatter: current_step (set to selected Plan item ID)
   - sections: Plan and Progress, only when reopening a completed step for failed-verification rework
 
-The canonical `60-prep.md` is overwritten for each selected step. Do not create archive copies manually; the workspace history hook preserves prior versions under `history/`, labelled by their `Selected step:` line.
+The canonical `60-prep.md` is overwritten for each selected step. Do not create archive copies manually; the validator's run history preserves prior versions under `history/`, labelled by their `Selected step:` line.
 
 ## Do
 - Select exactly one implementation step
