@@ -1,3 +1,7 @@
+---
+description: Start a new brief-driven workflow. Creates thoughts/shared/work/<slug>/ with a task file and initial brief, then stops. Use when the user asks to start a workflow for a task, plan, or spec.
+---
+
 # run-workflow
 
 Initialize and execute a workflow.

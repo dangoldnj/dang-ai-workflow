@@ -1,3 +1,7 @@
+---
+description: Resume an existing workflow in thoughts/shared/work/<slug>/ by validating its brief and running the next phase. Use when the user wants to continue a workflow, not when "continue" just means to carry on with the current reply or task.
+---
+
 # continue
 
 Resume a workflow at the next step.

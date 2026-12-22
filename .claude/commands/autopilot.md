@@ -1,3 +1,7 @@
+---
+description: Run consecutive phases of an existing workflow without stopping at each phase boundary, until a hard stop or an optional "until" target. Use only when the user asks for autopilot.
+---
+
 # autopilot
 
 Run consecutive phases without stopping at phase boundaries. Every other rule in formats/phase.md, formats/brief.md, and each phase file still applies. Invoking autopilot is the user's confirmation to advance past each phase boundary and completed step until a stop.
