@@ -104,7 +104,3 @@ node .claude/scripts/summarize-briefs.ts
 The active workspace (`thoughts/shared/work/<slug>/`) remains the complete record of how a workflow proceeded. The promoted artifacts are an index optimized for discovery, not a replacement.
 
 After close, workspaces may be archived (moved to `thoughts/archived/work/`) or deleted. The shared artifacts persist either way.
-
-## Legacy
-
-The pipeline was previously expressed as three entry modes (run-default, run-fast, run-unclear) and a separate legacy command set (research_codebase, create_plan, implement_plan). Both are retired. If the legacy command files remain on disk, they are reference only.

@@ -8,7 +8,7 @@ This guidance applies to:
 - Approach decisions produced by `.claude/commands/30-discuss.md`
 - Implementation plans produced by `.claude/commands/50-plan.md`
 - Verification reports produced by `.claude/commands/80-verify.md`
-- Design documents stored in `thoughts/shared/design/`
+- Design documents possibly stored in `thoughts/shared/design/`
 
 ### Core rules
 

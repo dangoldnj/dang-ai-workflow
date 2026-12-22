@@ -36,7 +36,7 @@ formats/phase.md
 ## Constraints
 - Read all mentioned files fully before doing anything else
 - Do not spawn sub-agents before completing those direct related reads yourself
-- For broad research questions, spawn parallel sub-agents unless the user explicitly asks you not to
+- User parallel sub-agents only for large, independent lines of research, such as separate modules or services; answer anything you can settle in a handful of tool calls yourself, and do not use sub-agents to re-check findings
 - If sub-agents are not authorized, proceed sequentially
 - If data is insufficient, say so
 - Do not rely on prior knowledge when codebase evidence should exist
