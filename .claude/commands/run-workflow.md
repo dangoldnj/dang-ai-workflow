@@ -4,7 +4,7 @@ description: Start a new brief-driven workflow. Creates thoughts/shared/work/<sl
 
 # run-workflow
 
-Initialize and execute a workflow.
+Initialize a workflow.
 
 Input:
 - Task

@@ -20,6 +20,7 @@ Run consecutive phases without stopping at phase boundaries. Every other rule in
 ## Stops
 In addition to every stop from the validator, router, and phase files:
 - Automated checks need tests or commands the agent may not run (see .claude/CLAUDE.md). Stop and give the user the exact commands to run; continue once the user reports the results.
+- 30-approach has presented an approacha nd the user has not yet approved it.
 - 50-plan has finished and the user has not yet approved the plan.
 - 80-verify records `Status: fail`. Do not start rework until the user has discussed it.
 - A test fails that is not declared as an expected failure (see formats/phase.md)
