@@ -1,6 +1,11 @@
 import { WORKFLOW_STATUSES } from '../constants.ts';
 import { SHARED_ARTIFACT_TYPES } from './constants.ts';
-import type { BriefReport, BriefSummary } from './types.ts';
+import type {
+  BriefReport,
+  BriefSummary,
+  ReportProblem,
+  WorkspaceReport,
+} from './types.ts';
 
 export const formatBriefReport = (
   report: BriefReport,
@@ -51,13 +56,59 @@ export const formatBriefReport = (
 
   if (report.problems.length > 0) {
     lines.push('', `Problems: ${report.problems.length}`);
-    for (const problem of report.problems) {
-      lines.push(`  - ${problem.scope}: ${problem.path} — ${problem.message}`);
+    lines.push(
+      ...report.problems.map((problem) => `  - ${formatProblem(problem)}`),
+    );
+  }
+
+  return lines.join('\n');
+};
+
+export const formatWorkspaceReport = (
+  { projects }: WorkspaceReport,
+  verbose: boolean,
+): string => {
+  const withOpen = projects.filter(({ report }) => report.open.length > 0);
+  const openCount = withOpen.reduce(
+    (total, { report }) => total + report.open.length,
+    0,
+  );
+  const problems = projects.flatMap(({ project, report }) =>
+    report.problems.map(
+      (problem) => `  - [${project}] ${formatProblem(problem)}`,
+    ),
+  );
+
+  const lines = [
+    `Workspace brief summary: ${projects.length} project(s)`,
+    '',
+    `Open briefs: ${openCount}`,
+    ...(openCount === 0 ? ['  (none)', ''] : ['']),
+    ...withOpen.flatMap(({ project, report }) => [
+      `${project}:`,
+      ...report.open.flatMap(formatOpenBrief),
+    ]),
+    'Projects:',
+    ...projects.map(
+      ({ project, report }) =>
+        `  ${project}: ${report.open.length} open; ${report.active.length} work brief(s); ${report.shared.length} shared artifact(s)`,
+    ),
+  ];
+
+  if (problems.length > 0) {
+    lines.push('', `Problems: ${problems.length}`, ...problems);
+  }
+  if (verbose) {
+    for (const { project, report } of projects) {
+      lines.push('', `=== ${project} ===`, '', formatBriefReport(report, true));
     }
   }
 
   return lines.join('\n');
 };
+
+const formatProblem = (problem: ReportProblem): string =>
+  `${problem.scope}: ${problem.path} — ${problem.message}`;
 
 const formatOpenBrief = (brief: BriefSummary): string[] => {
   const lines = [

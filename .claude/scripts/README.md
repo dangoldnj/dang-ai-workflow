@@ -215,23 +215,33 @@ node .claude/scripts/summarize-briefs.ts --json
 
 # report on a repository other than the one containing this script
 node .claude/scripts/summarize-briefs.ts --root /path/to/repo
+
+# report on every project directly inside a parent folder
+node .claude/scripts/summarize-briefs.ts --root /path/to/projects
 ```
 
 ### Flags
 
 | Flag | Effect |
 |---|---|
-| `--verbose` | Include summaries for promoted briefs. By default they list only slug and close date |
+| `--verbose` | Include summaries for promoted briefs. By default they list only slug and close date. For a parent folder, also append each project's full report |
 | `--json` | Emit the report as JSON instead of formatted text |
-| `--root PATH` | Repository root to scan. Defaults to the repository containing this script |
+| `--root PATH` | Repository root or parent folder to scan. Defaults to the folder whose `.claude` contains this script |
 
 ### Behavior
 
-The report requires `thoughts/shared/work` and `thoughts/shared` beneath the selected root. It orders output as:
+The mode depends on the selected root:
+
+- **Single project:** the root contains `thoughts/shared/work`. Only that project is reported.
+- **Parent folder:** the root has no `thoughts/shared/work`, but one or more immediate sub-folders do. Each of those is reported; other sub-folders are ignored, and deeper folders are not searched. The projects do not need an up-to-date workflow install.
+
+A single-project report orders output as:
 
 1. Shared artifacts, counted under `thoughts/shared/{briefs,research,discussions,plans}`.
 2. The active-brief summary.
 3. Open-brief details.
+
+A parent-folder report lists open briefs grouped by project, then one line of totals per project, then any problems. With `--json` it emits `{ "projects": [{ "project": "<folder>", "report": { ... } }] }`, where `report` has the single-project shape. A project that cannot be read is listed as a problem and does not stop the others.
 
 ### Exit codes
 
@@ -239,7 +249,7 @@ The report requires `thoughts/shared/work` and `thoughts/shared` beneath the sel
 |---|---|
 | `0` | Summary completed with no reported problems |
 | `1` | Summary completed, but one or more files could not be read or parsed |
-| `2` | Usage error, or the selected root does not contain the required directories |
+| `2` | Usage error, or neither the selected root nor any immediate sub-folder contains `thoughts/shared/work` |
 
 ---
 

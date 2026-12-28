@@ -4,8 +4,15 @@ import {
   createBriefReport,
   errorMessage,
 } from './lib/brief-summary/collect.ts';
-import { formatBriefReport } from './lib/brief-summary/format.ts';
+import {
+  formatBriefReport,
+  formatWorkspaceReport,
+} from './lib/brief-summary/format.ts';
 import type { BriefReport, CliArgs } from './lib/brief-summary/types.ts';
+import {
+  createWorkspaceReport,
+  findProjects,
+} from './lib/brief-summary/workspace.ts';
 import { requireNodeVersion } from './lib/require-node-version.ts';
 
 const REPOSITORY_ROOT = resolve(
@@ -29,6 +36,20 @@ const main = (): void => {
   }
 
   try {
+    const projects = findProjects(args.root);
+    if (projects.length > 0) {
+      const workspace = createWorkspaceReport(args.root, projects);
+      console.log(
+        args.json
+          ? JSON.stringify(workspace, null, 2)
+          : formatWorkspaceReport(workspace, args.verbose),
+      );
+      if (workspace.projects.some(({ report }) => report.problems.length > 0)) {
+        process.exit(1);
+      }
+      return;
+    }
+
     const report = summarizeBriefs(args.root);
     console.log(
       args.json
