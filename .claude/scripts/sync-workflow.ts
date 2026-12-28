@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { requireNodeVersion } from './lib/require-node-version.ts';
@@ -95,8 +96,9 @@ export const syncWorkflow = ({
   prune,
   claudeMd,
 }: SyncOptions): SyncResult => {
-  mkdirSync(root, { recursive: true });
-  const temporaryRepository = mkdtempSync(join(root, '.dang-ai-workflow-'));
+  // Kept out of `root`, where editors watch for new repositories and can hold
+  // the directory open while it is being removed.
+  const temporaryRepository = mkdtempSync(join(tmpdir(), 'dang-ai-workflow-'));
 
   try {
     runGit(temporaryRepository, ['init', '--quiet']);
@@ -180,7 +182,24 @@ export const syncWorkflow = ({
       claudeMd: claudeMdMerge,
     };
   } finally {
-    rmSync(temporaryRepository, { recursive: true, force: true });
+    removeTemporaryRepository(temporaryRepository);
+  }
+};
+
+// A failed cleanup must not replace the sync's own result or error.
+const removeTemporaryRepository = (path: string): void => {
+  try {
+    rmSync(path, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      `WARNING: could not remove temporary directory ${path}; it is safe to delete. ${message}`,
+    );
   }
 };
 

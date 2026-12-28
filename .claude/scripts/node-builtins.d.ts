@@ -47,7 +47,12 @@ declare module 'node:fs' {
   export const copyFileSync: (src: string, dest: string, mode?: string) => void;
   export const rmSync: (
     path: string,
-    options?: { recursive?: boolean; force?: boolean },
+    options?: {
+      recursive?: boolean;
+      force?: boolean;
+      maxRetries?: number;
+      retryDelay?: number;
+    },
   ) => void;
   export const writeFileSync: (
     path: string,
