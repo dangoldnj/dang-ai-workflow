@@ -40,6 +40,15 @@ export type BriefReport = {
   problems: ReportProblem[];
 };
 
+export type ProjectReport = {
+  project: string;
+  report: BriefReport;
+};
+
+export type WorkspaceReport = {
+  projects: ProjectReport[];
+};
+
 export type CliArgs =
   | { ok: true; json: boolean; verbose: boolean; root: string }
   | { ok: false; message: string };
