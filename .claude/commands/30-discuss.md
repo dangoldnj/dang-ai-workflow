@@ -32,7 +32,14 @@ formats/phase.md
 - Define technical decisions to be in one of three statuses: [ Verified: evidence exists | Assumed: plausible but not verified | Unknown: investigation required ]
 - Present the chosen approach to the user and wait for explicit approval before recording it as a Decision
 - After explicit approval, append `- [30-discuss] [approach: <name>] [rationale] [user-confirmed]` to Decisions
-- Establish that the combined decisions in this workflow can coexist within the proposed scope
+- Evaluate the chosen approach as a whole
+- For each material technical decision:
+  - Identify what must be true for it to work
+  - Identify supporting evidence or missing evidence
+  - Identify other decisions that depend on it
+  - Check for contradictory requirements or assumptions
+- Record unresolved dependencies in brief.md Unknowns
+- Resolve contradictions before requesting approach approval
 
 ## Constraints
 - Present risks before benefits
