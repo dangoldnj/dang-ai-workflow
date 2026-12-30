@@ -439,6 +439,54 @@ test('50-plan precheck requires a confirmed approach Decision', t => {
   );
 });
 
+test('60-prep precheck requires a plan newer than the latest approach', t => {
+  const approach = {
+    step: '30-discuss',
+    choice: 'approach: minimal validator change',
+    why: 'User approved the approach',
+    userConfirmed: true,
+  };
+  const stalePlanCodes = (decisions: WorkspaceFixture['decisions']) =>
+    parseAndValidate(
+      t,
+      {
+        frontmatter: {
+          status: 'in-planning',
+          current_phase: '50-plan',
+        },
+        plan: [{ text: 'Implement validator tests' }],
+        acceptanceCriteria: [{ text: 'Validator behavior is covered' }],
+        decisions,
+        outputs: outputsThrough('50-plan'),
+      },
+      { beforePhase: '60-prep', workspacePath: true },
+    )
+      .violations.map(violation => violation.invariant)
+      .filter(invariant => invariant === 'plan-older-than-approach');
+
+  assert.deepEqual(
+    stalePlanCodes([
+      ...ranDecisionsThrough('40-structure'),
+      approach,
+      '- [50-plan] [ran] [Plan recorded]',
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    stalePlanCodes([...ranDecisionsThrough('50-plan'), approach]),
+    ['plan-older-than-approach'],
+  );
+  assert.deepEqual(
+    stalePlanCodes([
+      ...ranDecisionsThrough('50-plan'),
+      approach,
+      '- [40-structure] [ran] [Structure rerun]',
+      '- [50-plan] [ran] [Plan rerun]',
+    ]),
+    [],
+  );
+});
+
 test('selected step output shape is validated', t => {
   assertHasInvariant(
     parseAndValidate(

@@ -64,6 +64,7 @@ export const INVARIANTS = [
   'plan-item-id-invalid',
   'plan-item-id-missing',
   'plan-line-unparseable',
+  'plan-older-than-approach',
   'plan-unchecked-with-complete-progress',
   'plan-without-approach-decision',
   'plan-without-confirmed-approach',
