@@ -22,7 +22,7 @@ formats/phase.md
 
 ## Constraints
 - Avoid horizontal-only slices unless required
-- If no chosen approach exists, use the most obvious approach and state that it is unvalidated
+- If no approved approach exists, stop and return to 30-discuss
 
 ## Do not
 - Write code
