@@ -17,6 +17,8 @@ Resume a workflow at the next step.
 - If the validator returns STOP `awaiting-merge`, confirm the merge:
   - If the work has a known pull request, run `gh pr view <number> --json state,mergedAt,baseRefName,headRefOid` and `gh repo view --json defaultBranchRef`. `state` is `MERGED` after merge, squash, and rebase merges alike.
   - Otherwise, or if `gh` is unavailable or reports anything else, ask the user whether the work is merged into the default branch.
+  - Consider the merge automatically confirmed only when `state` is `MERGED` and `baseRefName` matches `defaultBranchRef.name`
+  - If the PR targeted another branch, require explicit confirmation that the work subsequently reached the default branch
   - If it is merged, append `[90-close] [merged: <PR, branch, or commit>] [how it was confirmed]` to Decisions, with `[user-confirmed]` when the user confirmed it, and rerun the validator and router
   - If it is not merged, report that 90-close waits for the merge and stop
 - If the validator returns any other STOP, report the stop reason and stop
