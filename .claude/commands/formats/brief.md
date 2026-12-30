@@ -94,7 +94,10 @@ If any step finds reality contradicts the brief:
 
 When the user confirms resolution:
 - Move the entry to Decisions with format: [step-or-phase] [resolved CF-id] [original Conflict text; resolution]. Preserve the original Conflict text and record the actual resolution.
-- Set frontmatter `status` back to in-progress
+- If unresolved Conflicts remain, retain blocked.
+- Otherwise restore the status that applied before blocking:
+   - in-planning if implementation has not started
+   - in-progress if implementation has started
 
 When a step obtains enough information to answer an Unknown:
 - Move the entry to Decisions with format: [step-or-phase] [resolved UK-id] [original Unknown text; answer]. Preserve the original Unknown text and record the actual answer.
