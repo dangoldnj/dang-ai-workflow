@@ -1,7 +1,10 @@
 import { existsSync } from 'node:fs';
 import { hasMergeAfterLatestVerification } from '../merge.ts';
 import type { ParsedBrief, Phase } from '../types.ts';
-import { checkApproachConfirmation } from './approach-confirmation.ts';
+import {
+  checkApproachConfirmation,
+  checkPlanFollowsApproach,
+} from './approach-confirmation.ts';
 import { validationError } from './common.ts';
 import {
   PHASE_OUTPUT_FILES,
@@ -45,6 +48,7 @@ export const checkPhasePreconditions = (
       return [
         ...workspaceViolations,
         ...priorPhaseViolations,
+        ...checkPlanFollowsApproach(brief),
         ...checkPrepPreconditions(brief),
       ];
     case '70-implement':

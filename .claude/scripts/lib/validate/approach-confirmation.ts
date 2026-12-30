@@ -1,6 +1,26 @@
 import type { DecisionEntry, ParsedBrief } from '../types.ts';
 import { validationError } from './common.ts';
+import { parsePhaseOutcome } from './phase-accounting.ts';
 import type { ValidationViolation } from './types.ts';
+
+export const checkPlanFollowsApproach = (
+  brief: ParsedBrief,
+): ValidationViolation[] => {
+  const decisions = brief.sections.Decisions;
+  const planIndex = decisions
+    .map(d => d.step === '50-plan' && parsePhaseOutcome(d.choice) === 'ran')
+    .lastIndexOf(true);
+
+  return decisions.slice(planIndex + 1).some(isDiscussApproachDecision)
+    ? [
+        validationError(
+          'plan-older-than-approach',
+          'The approach changed after the latest 50-plan run; rerun 40-structure and 50-plan',
+          'Decisions',
+        ),
+      ]
+    : [];
+};
 
 export const checkApproachConfirmation = (
   brief: ParsedBrief,
