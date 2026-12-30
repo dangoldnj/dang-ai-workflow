@@ -29,8 +29,10 @@ formats/phase.md
 - Write Acceptance Criteria as checkbox items with stable `AC` IDs, e.g. `- [ ] [AC1] Criterion`
 - Follow presentation guidelines in: .claude/commands/formats/presentation.md
 - Lead with the chosen approach and confidence level
+- Define technical decisions to be in one of three statuses: [ Verified: evidence exists | Assumed: plausible but not verified | Unknown: investigation required ]
 - Present the chosen approach to the user and wait for explicit approval before recording it as a Decision
 - After explicit approval, append `- [30-discuss] [approach: <name>] [rationale] [user-confirmed]` to Decisions
+- Establish that the combined decisions in this workflow can coexist within the proposed scope
 
 ## Constraints
 - Present risks before benefits

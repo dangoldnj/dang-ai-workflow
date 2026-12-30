@@ -32,6 +32,7 @@ formats/phase.md
 - Return specific file references when possible
 - Follow presentation guidelines in: .claude/commands/formats/presentation.md
 - Emphasize evidence, current state, and component relationships
+- Evaluate proposed changes to a shared type by investigating every consumer of that type, including tests, fixtures, scripts, and derived types
 
 ## Constraints
 - Read all mentioned files fully before doing anything else
