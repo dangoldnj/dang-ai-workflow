@@ -143,7 +143,6 @@ The workflow treats plans, decisions, implementation progress, and verification 
   settings.example.json           # Permission allowlist for git and the workflow scripts (optional)
   commands/                       # Workflow phases, helpers, formats, and command reference
     formats/                      # Brief, phase, and presentation contracts
-    legacy/                       # Retired command set, kept for reference only
   scripts/                        # Workflow tooling and scripts reference
     validate-brief.ts             # Structural validator and phase router
     migrate-brief.ts              # Brief format migration
