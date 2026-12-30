@@ -19,7 +19,7 @@ export const checkApproachConfirmation = (
     ];
   }
 
-  if (approachDecisions.some(decision => decision.userConfirmed)) {
+  if (approachDecisions.at(-1)?.userConfirmed) {
     return [];
   }
 
